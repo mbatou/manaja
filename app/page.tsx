@@ -147,14 +147,185 @@ const navLinks = [
   { label: "Contact", href: "#contact" },
 ];
 
-/* WhatsApp click-to-chat — opens a chat with the Manaja team, pre-filled with a
-   message that signals the lead came in from the landing page. */
-const WHATSAPP_NUMBER = "233502708165";
-const WHATSAPP_MESSAGE =
-  "Hi Manaja 👋 I just came from your landing page and I'd love to get early access. Can you tell me more about generating contracts, invoices, and proposals?";
-const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-  WHATSAPP_MESSAGE,
-)}`;
+/* -------------------------------------------------------------------------- */
+/*  Early-access email capture                                                 */
+/* -------------------------------------------------------------------------- */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type SubmitState = "idle" | "loading" | "success" | "error";
+
+function EmailForm({
+  source,
+  autoFocus = false,
+}: {
+  source: string;
+  autoFocus?: boolean;
+}) {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<SubmitState>("idle");
+  const [error, setError] = useState("");
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const value = email.trim();
+    if (!EMAIL_RE.test(value)) {
+      setState("error");
+      setError("Please enter a valid email address.");
+      return;
+    }
+    setState("loading");
+    setError("");
+    try {
+      const res = await fetch("/api/early-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: value, source }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Something went wrong. Please try again.");
+      }
+      setState("success");
+    } catch (err) {
+      setState("error");
+      setError(
+        err instanceof Error ? err.message : "Something went wrong. Please try again.",
+      );
+    }
+  }
+
+  if (state === "success") {
+    return (
+      <div className="flex items-start gap-3 rounded-2xl border border-gold/30 bg-gold/[0.06] p-5">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold">
+          <Icon.check className="h-5 w-5" />
+        </span>
+        <div>
+          <p className="font-display text-lg text-cream">You&apos;re on the list! 🎶</p>
+          <p className="mt-1 text-sm text-cream/60">
+            We&apos;ll email you the moment Manaja opens early access.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="w-full">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <label htmlFor={`email-${source}`} className="sr-only">
+          Email address
+        </label>
+        <input
+          id={`email-${source}`}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoFocus={autoFocus}
+          required
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (state === "error") setState("idle");
+          }}
+          placeholder="you@example.com"
+          aria-invalid={state === "error"}
+          className="w-full flex-1 rounded-full border border-white/15 bg-bg/70 px-5 py-3.5 text-base text-cream placeholder:text-cream/35 outline-none transition-colors focus:border-gold/60"
+        />
+        <button
+          type="submit"
+          disabled={state === "loading"}
+          className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-base font-semibold text-bg transition-all duration-300 hover:bg-gold-soft hover:shadow-[0_12px_40px_-8px_rgba(201,151,42,0.55)] disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {state === "loading" ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-bg/40 border-t-bg" />
+              Joining…
+            </>
+          ) : (
+            <>
+              Get Early Access
+              <Icon.arrow className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </>
+          )}
+        </button>
+      </div>
+      {state === "error" ? (
+        <p className="mt-2.5 pl-1 text-sm text-red-400/90">{error}</p>
+      ) : (
+        <p className="mt-2.5 pl-1 text-sm text-cream/40">
+          Your first document is free. No card required. No spam.
+        </p>
+      )}
+    </form>
+  );
+}
+
+function EarlyAccessModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="early-access-title"
+    >
+      <div
+        className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-[fade-up_0.2s_ease-out]"
+        onClick={onClose}
+      />
+      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-br from-[#15130f] via-surface to-bg p-7 shadow-2xl sm:p-9">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold-deep via-gold to-gold-soft" />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-cream/60 transition-colors hover:border-white/25 hover:text-cream"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
+          </svg>
+        </button>
+
+        <Eyebrow>Early access</Eyebrow>
+        <h2
+          id="early-access-title"
+          className="mt-4 font-display text-3xl leading-tight text-cream sm:text-4xl"
+        >
+          Be first in line.
+        </h2>
+        <p className="mt-3 text-cream/60">
+          Drop your email and we&apos;ll let you know the moment Manaja opens up.
+          Join African creatives already winning better deals.
+        </p>
+        <div className="mt-6">
+          <EmailForm source="modal" autoFocus />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Page                                                                       */
@@ -163,6 +334,12 @@ const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponen
 export default function Home() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const openModal = () => {
+    setMenuOpen(false);
+    setModalOpen(true);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -173,6 +350,7 @@ export default function Home() {
 
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-bg text-cream">
+      <EarlyAccessModal open={modalOpen} onClose={() => setModalOpen(false)} />
       {/* ===================================================================== */}
       {/*  NAVBAR                                                                */}
       {/* ===================================================================== */}
@@ -203,12 +381,13 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-3">
-            <a
-              href="#cta"
+            <button
+              type="button"
+              onClick={openModal}
               className="hidden rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-bg shadow-[0_0_0_0_rgba(201,151,42,0)] transition-all duration-300 hover:bg-gold-soft hover:shadow-[0_8px_30px_-6px_rgba(201,151,42,0.5)] sm:inline-flex"
             >
               Get Early Access
-            </a>
+            </button>
             <button
               type="button"
               aria-label="Toggle menu"
@@ -242,13 +421,13 @@ export default function Home() {
                 {link.label}
               </a>
             ))}
-            <a
-              href="#cta"
-              onClick={() => setMenuOpen(false)}
+            <button
+              type="button"
+              onClick={openModal}
               className="mt-2 rounded-full bg-gold px-5 py-3 text-center text-sm font-semibold text-bg"
             >
               Get Early Access
-            </a>
+            </button>
           </div>
         </div>
       </header>
@@ -292,13 +471,14 @@ export default function Home() {
 
             <Reveal delay={240}>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <a
-                  href="#cta"
+                <button
+                  type="button"
+                  onClick={openModal}
                   className="group inline-flex items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-base font-semibold text-bg transition-all duration-300 hover:bg-gold-soft hover:shadow-[0_12px_40px_-8px_rgba(201,151,42,0.55)]"
                 >
                   Generate My First Document
                   <Icon.arrow className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </a>
+                </button>
                 <a
                   href="#how"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-7 py-3.5 text-base font-semibold text-cream transition-all duration-300 hover:border-gold/50 hover:text-gold"
@@ -694,8 +874,9 @@ export default function Home() {
                       </li>
                     ))}
                   </ul>
-                  <a
-                    href="#cta"
+                  <button
+                    type="button"
+                    onClick={openModal}
                     className={`mt-7 inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition-all duration-300 ${
                       tier.highlight
                         ? "bg-gold text-bg hover:bg-gold-soft hover:shadow-[0_10px_30px_-8px_rgba(201,151,42,0.6)]"
@@ -703,7 +884,7 @@ export default function Home() {
                     }`}
                   >
                     Get Started
-                  </a>
+                  </button>
                 </div>
               </Reveal>
             ))}
@@ -750,72 +931,26 @@ export default function Home() {
       </section>
 
       {/* ===================================================================== */}
-      {/*  CONTACT — WhatsApp click-to-chat                                      */}
+      {/*  CONTACT — early-access email capture                                  */}
       {/* ===================================================================== */}
       <section id="contact" className="relative border-t border-white/5 bg-surface/20 py-24 lg:py-32">
         <div className="mx-auto max-w-5xl px-5 sm:px-8">
           <Reveal>
             <div className="relative overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-br from-[#15130f] via-surface to-bg p-8 sm:p-12 lg:p-14">
               <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(201,151,42,0.16),transparent_70%)] blur-2xl" />
-              <div className="relative grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
-                <div>
-                  <Eyebrow>Talk to us</Eyebrow>
-                  <h2 className="mt-5 font-display text-3xl leading-tight text-cream sm:text-4xl lg:text-5xl">
-                    Got a deal on the table?{" "}
-                    <span className="text-gold">Chat with us on WhatsApp.</span>
-                  </h2>
-                  <p className="mt-5 max-w-md text-lg text-cream/60">
-                    One tap opens a conversation with the Manaja team — message
-                    ready to send. Ask anything, or get your first document
-                    drafted with you.
-                  </p>
+              <div className="relative mx-auto max-w-2xl text-center">
+                <Eyebrow>Get early access</Eyebrow>
+                <h2 className="mt-5 font-display text-3xl leading-tight text-cream sm:text-4xl lg:text-5xl">
+                  Be first to put Manaja{" "}
+                  <span className="text-gold">behind your business.</span>
+                </h2>
+                <p className="mx-auto mt-5 max-w-md text-lg text-cream/60">
+                  Leave your email and we&apos;ll reach out the moment early
+                  access opens. No card. No spam — just the invite.
+                </p>
 
-                  <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <a
-                      href={WHATSAPP_LINK}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Start a WhatsApp chat with Manaja"
-                      className="group inline-flex items-center justify-center gap-3 rounded-full bg-[#25D366] px-7 py-3.5 text-base font-semibold text-[#0a2e17] transition-all duration-300 hover:bg-[#2ee572] hover:shadow-[0_14px_44px_-10px_rgba(37,211,102,0.55)]"
-                    >
-                      <Icon.whatsapp className="h-5 w-5" />
-                      Chat on WhatsApp
-                      <Icon.arrow className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                    </a>
-                    <span className="text-sm text-cream/45">
-                      Replies within hours · Accra time
-                    </span>
-                  </div>
-                </div>
-
-                {/* Mini chat preview */}
-                <div className="relative mx-auto w-full max-w-xs">
-                  <div className="overflow-hidden rounded-2xl border border-white/10 bg-bg/70 shadow-xl">
-                    <div className="flex items-center gap-3 border-b border-white/5 bg-white/[0.02] px-4 py-3">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold/15 font-display text-gold">
-                        M
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold text-cream">Manaja.AI</p>
-                        <p className="text-[11px] text-emerald-400">● online</p>
-                      </div>
-                    </div>
-                    <div className="space-y-3 px-4 py-5">
-                      <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#075E54]/40 px-3.5 py-2.5 text-sm text-cream/90">
-                        Hi Manaja 👋 I just came from your landing page and I&apos;d
-                        love to get early access.
-                        <span className="mt-1 block text-right text-[10px] text-cream/40">
-                          12:04 ✓✓
-                        </span>
-                      </div>
-                      <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white/[0.06] px-3.5 py-2.5 text-sm text-cream/80">
-                        Welcome! Let&apos;s get your first contract drafted 🎶
-                        <span className="mt-1 block text-[10px] text-cream/40">
-                          12:04
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                <div className="mx-auto mt-8 max-w-xl text-left">
+                  <EmailForm source="contact-section" />
                 </div>
               </div>
             </div>
@@ -843,13 +978,14 @@ export default function Home() {
             </p>
           </Reveal>
           <Reveal delay={200}>
-            <a
-              href="#top"
+            <button
+              type="button"
+              onClick={openModal}
               className="group mt-10 inline-flex items-center justify-center gap-2 rounded-full bg-gold px-9 py-4 text-base font-semibold text-bg transition-all duration-300 hover:bg-gold-soft hover:shadow-[0_16px_50px_-10px_rgba(201,151,42,0.6)]"
             >
               Get Early Access
               <Icon.arrow className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </a>
+            </button>
           </Reveal>
         </div>
       </section>
@@ -898,7 +1034,7 @@ export default function Home() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cream/40">Company</p>
                 <ul className="mt-4 space-y-2.5 text-sm">
-                  <li><a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="text-cream/60 transition-colors hover:text-gold">Contact</a></li>
+                  <li><a href="#contact" className="text-cream/60 transition-colors hover:text-gold">Contact</a></li>
                   <li><a href="#creatives" className="text-cream/60 transition-colors hover:text-gold">For Creatives</a></li>
                 </ul>
               </div>
