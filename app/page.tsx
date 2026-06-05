@@ -144,7 +144,17 @@ const navLinks = [
   { label: "Features", href: "#features" },
   { label: "Pricing", href: "#pricing" },
   { label: "For Creatives", href: "#creatives" },
+  { label: "Contact", href: "#contact" },
 ];
+
+/* WhatsApp click-to-chat — opens a chat with the Manaja team, pre-filled with a
+   message that signals the lead came in from the landing page. */
+const WHATSAPP_NUMBER = "233502708165";
+const WHATSAPP_MESSAGE =
+  "Hi Manaja 👋 I just came from your landing page and I'd love to get early access. Can you tell me more about generating contracts, invoices, and proposals?";
+const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  WHATSAPP_MESSAGE,
+)}`;
 
 /* -------------------------------------------------------------------------- */
 /*  Page                                                                       */
@@ -740,6 +750,80 @@ export default function Home() {
       </section>
 
       {/* ===================================================================== */}
+      {/*  CONTACT — WhatsApp click-to-chat                                      */}
+      {/* ===================================================================== */}
+      <section id="contact" className="relative border-t border-white/5 bg-surface/20 py-24 lg:py-32">
+        <div className="mx-auto max-w-5xl px-5 sm:px-8">
+          <Reveal>
+            <div className="relative overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-br from-[#15130f] via-surface to-bg p-8 sm:p-12 lg:p-14">
+              <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(201,151,42,0.16),transparent_70%)] blur-2xl" />
+              <div className="relative grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
+                <div>
+                  <Eyebrow>Talk to us</Eyebrow>
+                  <h2 className="mt-5 font-display text-3xl leading-tight text-cream sm:text-4xl lg:text-5xl">
+                    Got a deal on the table?{" "}
+                    <span className="text-gold">Chat with us on WhatsApp.</span>
+                  </h2>
+                  <p className="mt-5 max-w-md text-lg text-cream/60">
+                    One tap opens a conversation with the Manaja team — message
+                    ready to send. Ask anything, or get your first document
+                    drafted with you.
+                  </p>
+
+                  <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <a
+                      href={WHATSAPP_LINK}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Start a WhatsApp chat with Manaja"
+                      className="group inline-flex items-center justify-center gap-3 rounded-full bg-[#25D366] px-7 py-3.5 text-base font-semibold text-[#0a2e17] transition-all duration-300 hover:bg-[#2ee572] hover:shadow-[0_14px_44px_-10px_rgba(37,211,102,0.55)]"
+                    >
+                      <Icon.whatsapp className="h-5 w-5" />
+                      Chat on WhatsApp
+                      <Icon.arrow className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    </a>
+                    <span className="text-sm text-cream/45">
+                      Replies within hours · Accra time
+                    </span>
+                  </div>
+                </div>
+
+                {/* Mini chat preview */}
+                <div className="relative mx-auto w-full max-w-xs">
+                  <div className="overflow-hidden rounded-2xl border border-white/10 bg-bg/70 shadow-xl">
+                    <div className="flex items-center gap-3 border-b border-white/5 bg-white/[0.02] px-4 py-3">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold/15 font-display text-gold">
+                        M
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-cream">Manaja.AI</p>
+                        <p className="text-[11px] text-emerald-400">● online</p>
+                      </div>
+                    </div>
+                    <div className="space-y-3 px-4 py-5">
+                      <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#075E54]/40 px-3.5 py-2.5 text-sm text-cream/90">
+                        Hi Manaja 👋 I just came from your landing page and I&apos;d
+                        love to get early access.
+                        <span className="mt-1 block text-right text-[10px] text-cream/40">
+                          12:04 ✓✓
+                        </span>
+                      </div>
+                      <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white/[0.06] px-3.5 py-2.5 text-sm text-cream/80">
+                        Welcome! Let&apos;s get your first contract drafted 🎶
+                        <span className="mt-1 block text-[10px] text-cream/40">
+                          12:04
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
       {/*  FINAL CTA                                                             */}
       {/* ===================================================================== */}
       <section id="cta" className="relative isolate overflow-hidden border-t border-white/5">
@@ -814,7 +898,7 @@ export default function Home() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cream/40">Company</p>
                 <ul className="mt-4 space-y-2.5 text-sm">
-                  <li><a href="#" className="text-cream/60 transition-colors hover:text-gold">Contact</a></li>
+                  <li><a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="text-cream/60 transition-colors hover:text-gold">Contact</a></li>
                   <li><a href="#creatives" className="text-cream/60 transition-colors hover:text-gold">For Creatives</a></li>
                 </ul>
               </div>
